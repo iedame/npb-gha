@@ -1,5 +1,7 @@
 ## [`npb`](https://github.com/samestep/npb/tree/v1.3.1) · fd0e8a74fb582cbd0eb49a9d71ecaf30e8ba13b5 → 6a087d2bbd3b7289f54b18014159178ba59ebbdc
 
+Generated using [`npb-gha`](https://github.com/iedame/npb-gha)
+
 ```sh
 npb --no-merge -s x86_64-linux -s aarch64-linux -s aarch64-darwin --base fd0e8a74fb582cbd0eb49a9d71ecaf30e8ba13b5 --head 6a087d2bbd3b7289f54b18014159178ba59ebbdc
 ```

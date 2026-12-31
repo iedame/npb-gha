@@ -28,7 +28,8 @@ sed '/^### `/,$d' "npb_$first.md" \
         print "Logs: " logs "\n"
         legend = 1
       }
-      { print }'
+      { print }
+      NR == 1 { print "\nGenerated using [`npb-gha`](https://github.com/iedame/npb-gha)" }'
 
 for system in "$@"; do
   if [[ -s npb_$system.md ]]; then
