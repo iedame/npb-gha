@@ -1,0 +1,207 @@
+name: npb
+run-name: "npb #${{ inputs.pr }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull Request Number"
+        required: true
+        type: string
+      x86_64-linux:
+        description: "Run on x86_64-linux"
+        required: true
+        type: boolean
+        default: true
+      aarch64-linux:
+        description: "Run on aarch64-linux"
+        required: true
+        type: boolean
+        default: true
+      aarch64-darwin:
+        description: "Run on aarch64-darwin"
+        required: true
+        type: boolean
+        default: true
+      tests:
+        description: "Build tests of affected packages"
+        required: true
+        type: boolean
+        default: true
+      packages:
+        description: "Only these packages (separated by spaces)"
+        required: false
+        type: string
+      post-result:
+        description: "Post the report (needs the GH_TOKEN secret)"
+        required: true
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      merge: ${{ steps.pr.outputs.merge }}
+    steps:
+      - name: find the merge commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          pr=${PR#\#}
+          [[ $pr =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number: $PR"; exit 1; }
+          for _ in {1..15}; do
+            json=$(gh api "repos/NixOS/nixpkgs/pulls/$pr")
+            state=$(jq -r 'if .merged then "merged" elif .mergeable == null then "unknown" else .mergeable end' <<< "$json")
+            [[ $state == unknown ]] || break
+            sleep 2
+          done
+          case $state in
+            true | merged) ;;
+            *) echo "::error::The pull request cannot be merged (mergeable: $state)"; exit 1 ;;
+          esac
+          echo "merge=$(jq -r .merge_commit_sha <<< "$json")" >> "$GITHUB_OUTPUT"
+
+  npb:
+    needs: [prepare]
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux, aarch64-darwin]
+        exclude:
+          - system: ${{ !inputs.x86_64-linux && 'x86_64-linux' || '' }}
+          - system: ${{ !inputs.aarch64-linux && 'aarch64-linux' || '' }}
+          - system: ${{ !inputs.aarch64-darwin && 'aarch64-darwin' || '' }}
+    runs-on: >-
+      ${{ (matrix.system == 'x86_64-linux' && 'ubuntu-latest')
+      || (matrix.system == 'aarch64-linux' && 'ubuntu-24.04-arm')
+      || 'macos-latest' }}
+    steps:
+      # The disk and Nix setup comes from nixpkgs-review-gha.
+      - name: reclaim space (linux)
+        if: runner.os == 'Linux'
+        uses: wimpysworld/nothing-but-nix@baf7355748bb5651f08b839669d6bb39051b2874 # main
+        with:
+          hatchet-protocol: rampage
+
+      - name: reclaim space (darwin)
+        if: runner.os == 'macOS'
+        run: |
+          sudo mdutil -i off -a || echo "mdutil failed"
+          sudo rm -rf \
+            /Applications/Xcode_* \
+            /Library/Developer/CoreSimulator \
+            /Library/Frameworks \
+            /Users/runner/.dotnet \
+            /Users/runner/.rustup \
+            /Users/runner/Library/Android \
+            /Users/runner/Library/Caches \
+            /Users/runner/Library/Developer/CoreSimulator \
+            /Users/runner/hostedtoolcache &
+
+      - name: install nix
+        uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+        with:
+          # build-dir works around https://github.com/wimpysworld/nothing-but-nix/issues/18
+          extra_nix_config: |
+            build-dir = /nix/build
+            extra-experimental-features = auto-allocate-uids cgroups flakes nix-command
+            ${{ runner.os == 'Linux' && 'auto-allocate-uids = true' || '' }}
+            ${{ runner.os == 'Linux' && 'extra-system-features = uid-range' || '' }}
+            sandbox = ${{ runner.os == 'macOS' && 'relaxed' || 'true' }}
+
+      # Nearly the whole disk belongs to /nix, so keep everything there. Fetch
+      # only the merge commit and its parents: "npb --pr" would download most
+      # of the history of nixpkgs.
+      - name: fetch nixpkgs
+        env:
+          MERGE: ${{ needs.prepare.outputs.merge }}
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /nix/build /nix/work
+          sudo chown "$USER" /nix/work
+          git init -q /nix/work/nixpkgs
+          git -C /nix/work/nixpkgs fetch -q --depth=2 https://github.com/NixOS/nixpkgs "$MERGE"
+
+      - name: run npb
+        shell: bash
+        env:
+          MERGE: ${{ needs.prepare.outputs.merge }}
+          SYSTEM: ${{ matrix.system }}
+          TESTS: ${{ inputs.tests }}
+          PACKAGES: ${{ inputs.packages }}
+          XDG_CACHE_HOME: /nix/work/cache
+        run: |
+          set -euo pipefail
+          base=$(git -C /nix/work/nixpkgs rev-parse "$MERGE^1")
+          args=(-C /nix/work/nixpkgs --base "$base" --head "$MERGE" --no-merge -s "$SYSTEM")
+          [[ $TESTS == true ]] || args+=(--no-tests)
+          read -ra packages <<< "$PACKAGES"
+          for package in ${packages[@]+"${packages[@]}"}; do args+=(-p "$package"); done
+          nix run github:NixOS/nixpkgs/nixpkgs-unstable#npb -- "${args[@]}" > "npb_$SYSTEM.md"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npb_${{ matrix.system }}.md
+          path: npb_${{ matrix.system }}.md
+          if-no-files-found: error
+          archive: false
+
+      - name: disk space
+        if: always()
+        run: df -h / /nix
+
+  report:
+    needs: [prepare, npb]
+    # auto-retry reruns failed jobs once, so report missing systems only then
+    if: >-
+      !cancelled() && needs.prepare.result == 'success'
+      && (needs.npb.result == 'success' || github.run_attempt > 1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+
+      - name: merge reports
+        env:
+          LOGS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          SYSTEMS: >-
+            ${{ inputs.x86_64-linux && 'x86_64-linux' || '' }}
+            ${{ inputs.aarch64-linux && 'aarch64-linux' || '' }}
+            ${{ inputs.aarch64-darwin && 'aarch64-darwin' || '' }}
+        run: |
+          set -euo pipefail
+          read -ra systems <<< "$SYSTEMS"
+          ./merge-reports.sh "$LOGS" "${systems[@]}" > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report
+          path: report.md
+          if-no-files-found: error
+
+      - name: post report
+        if: inputs.post-result
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::notice::Not posted: the GH_TOKEN secret is not set. The report is on the run page and in the report artifact."
+          elif (( $(wc -m < report.md) > 65536 )); then
+            echo "::warning::Not posted: the report is too long for a GitHub comment."
+          else
+            gh pr comment "${PR#\#}" -R NixOS/nixpkgs -F report.md
+          fi

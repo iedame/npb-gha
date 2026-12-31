@@ -1,0 +1,55 @@
+# npb-gha
+
+Run [npb](https://github.com/samestep/npb) on nixpkgs pull requests in GitHub Actions.
+
+npb builds the affected packages before and after a pull request, so the report shows which builds it fixes, which it breaks and which were already failing. This repository runs it on `x86_64-linux`, `aarch64-linux` and `aarch64-darwin` and merges the results into one report.
+
+For routine updates, [nixpkgs-review-gha](https://github.com/Defelo/nixpkgs-review-gha) is usually enough and faster: npb evaluates nixpkgs twice on each system, which takes more than 10 minutes even for one small package.
+
+## Setup
+
+1. Fork this repository.
+2. Enable the workflows in the "Actions" tab of your fork. `auto-retry` may need to be enabled separately.
+3. Optional: set up [posting](#posting-the-report).
+
+## Usage
+
+Open the `npb` workflow in the "Actions" tab, click on "Run workflow" and enter the number of the pull request. Or use the GitHub CLI:
+
+```sh
+gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
+```
+
+| Input | Default | |
+|---|---|---|
+| `pr` | | Pull request number |
+| `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | `true` | Systems to run on |
+| `tests` | `true` | Also build `passthru.tests` of the affected packages |
+| `packages` | | Only build these packages, separated by spaces |
+| `post-result` | `true` | Post the report on the pull request, if `GH_TOKEN` is set |
+
+The report is on the page of the run and in its `report` artifact.
+
+If a job fails, for example because of a download error, it is retried once. If it fails again, the report lists that system as not finished.
+
+## Posting the report
+
+Without a token nothing is posted. You can post a report yourself:
+
+```sh
+gh run download RUN_ID -R YOUR_USERNAME/npb-gha -n report
+gh pr comment 123456 -R NixOS/nixpkgs -F report.md
+```
+
+To post reports automatically, create a [classic personal access token](https://github.com/settings/tokens) with the `public_repo` scope and save it as a repository secret with the name `GH_TOKEN`. The comments are then posted from your account.
+
+> [!WARNING]
+> A token with the `public_repo` scope can write to all public repositories you have access to. It is only used in the job that posts the report, which does not build or run anything from the pull request.
+
+## How it works
+
+The runners have little disk space outside `/nix`, and `npb --pr` would download most of the history of nixpkgs. So the workflow fetches only the merge commit of the pull request and its parents, and runs npb on those two commits.
+
+## Acknowledgments
+
+The disk and Nix setup of the runners comes from [nixpkgs-review-gha](https://github.com/Defelo/nixpkgs-review-gha) by Defelo.
