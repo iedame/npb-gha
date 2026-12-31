@@ -30,6 +30,8 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 
 The report is on the page of the run and in its `report` artifact.
 
+The logs of failed builds are in the job's "logs of failed builds" step. The full logs can be downloaded from the page of the run as `logs_<system>`.
+
 If a job fails, for example because of a download error, it is retried once. If it fails again, the report lists that system as not finished.
 
 ## Posting the report
