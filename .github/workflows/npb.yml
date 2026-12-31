@@ -85,7 +85,7 @@ jobs:
       # The disk and Nix setup comes from nixpkgs-review-gha.
       - name: reclaim space (linux)
         if: runner.os == 'Linux'
-        uses: wimpysworld/nothing-but-nix@baf7355748bb5651f08b839669d6bb39051b2874 # main
+        uses: wimpysworld/nothing-but-nix@c2e538c25cea44285bb375cfe0c0527ac905a2c3 # main
         with:
           hatchet-protocol: rampage
 
