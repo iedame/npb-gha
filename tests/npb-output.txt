@@ -1,0 +1,4 @@
+<details><summary>Expand this for a legend
+\n### `{system}`\n
+"failed"
+{verb:<VERB_W$}  {drv}

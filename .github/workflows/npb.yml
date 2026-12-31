@@ -147,7 +147,7 @@ jobs:
           [[ $TESTS == true ]] || args+=(--no-tests)
           read -ra packages <<< "$PACKAGES"
           for package in ${packages[@]+"${packages[@]}"}; do args+=(-p "$package"); done
-          nix run github:NixOS/nixpkgs/nixpkgs-unstable#npb -- "${args[@]}" 2>&1 > "npb_$SYSTEM.md" | tee npb.log
+          nix run .#npb -- "${args[@]}" 2>&1 > "npb_$SYSTEM.md" | tee npb.log
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

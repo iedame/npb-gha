@@ -52,6 +52,12 @@ To post reports automatically, create a [classic personal access token](https://
 
 The runners have little disk space outside `/nix`, and `npb --pr` would download most of the history of nixpkgs. So the workflow fetches only the merge commit of the pull request and its parents, and runs npb on those two commits.
 
+`flake.lock` pins the version of npb. Dependabot opens a pull request when nixpkgs has a newer one.
+
+## Development
+
+`nix flake check` lints the scripts and workflows, runs the tests of the scripts, and checks that npb's output still has what the scripts look for. It also runs on every push to `main` and every pull request.
+
 ## Acknowledgments
 
-The disk and Nix setup of the runners comes from [nixpkgs-review-gha](https://github.com/Defelo/nixpkgs-review-gha) by Defelo.
+The disk and Nix setup of the runners and the structure of the flake checks come from [nixpkgs-review-gha](https://github.com/Defelo/nixpkgs-review-gha) by Defelo.
