@@ -47,7 +47,7 @@
             zizmor --offline .github
           '';
 
-          # what merge-reports.sh and failed-logs.sh look for in npb's output
+          # what the scripts look for in npb's output and in the command it runs
           npb-output = check "npb-output" [ ] ''
             while IFS= read -r text; do
               grep -rqF -- "$text" ${pkgs.npb.src}/src || {
@@ -57,7 +57,7 @@
             done < tests/npb-output.txt
           '';
 
-          tests = check "tests" [ ] "bash tests/run.sh";
+          tests = check "tests" [ pkgs.procps ] "bash tests/run.sh";
         }
       );
     };

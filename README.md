@@ -26,11 +26,14 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 | `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | `true` | Systems to run on |
 | `tests` | `true` | Also build `passthru.tests` of the affected packages |
 | `packages` | | Only build these packages, separated by spaces |
+| `time-limit` | `315` | Stop building after this many minutes |
 | `post-result` | `true` | Post the report on the pull request, if `GH_TOKEN` is set |
 
 The report is on the page of the run and in its `report` artifact.
 
 The logs of failed builds are in the job's "logs of failed builds" step. The full logs can be downloaded from the page of the run as `logs_<system>`.
+
+GitHub stops a job after 6 hours, and then there would be no report at all. So the workflow stops the builds before that, after `time-limit` minutes. The report then has a note, and packages that were not finished are shown as ❔.
 
 If a job fails, for example because of a download error, it is retried once. If it fails again, the report lists that system as not finished.
 
@@ -56,7 +59,7 @@ The runners have little disk space outside `/nix`, and `npb --pr` would download
 
 ## Development
 
-`nix flake check` lints the scripts and workflows, runs the tests of the scripts, and checks that npb's output still has what the scripts look for. It also runs on every push to `main` and every pull request.
+`nix flake check` lints the scripts and workflows, runs the tests of the scripts, and checks that npb still has what the scripts look for. It also runs on every push to `main` and every pull request.
 
 ## Acknowledgments
 

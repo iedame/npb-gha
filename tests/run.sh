@@ -41,4 +41,46 @@ echo "failed-logs.sh: nothing failed"
 echo "built     $a-fine-3.0.drv" > "$tmp/npb.log"
 [[ $(bash ../failed-logs.sh "$tmp/npb.log" "$tmp/none") == "No failed builds." ]]
 
+# a stand-in for npb: starts a "nix build" that takes $BUILD seconds
+cat > "$tmp/bin/nix" <<'NIX'
+#!/bin/sh
+case $1 in
+  run)
+    shift 3
+    "$0" build --stdin && echo finished >&2
+    printf '## heading\n\n### `x86_64-linux`\n\nresult of %s\n' "$*"
+    exit "${STATUS:-0}"
+    ;;
+  build)
+    while [ "$BUILD" -gt 0 ]; do
+      sleep 1
+      BUILD=$((BUILD - 1))
+    done
+    ;;
+esac
+NIX
+
+echo "run-npb.sh: done in time"
+BUILD=1 PATH=$tmp/bin:$PATH bash ../run-npb.sh 60 "$tmp/report.md" --base a --head b 2> "$tmp/err"
+[[ $(< "$tmp/err") == finished ]]
+[[ $(tail -n 1 "$tmp/report.md") == "result of --base a --head b" ]]
+! grep -q stopped "$tmp/report.md" || exit 1
+
+echo "run-npb.sh: stopped"
+# macOS has pgrep, but not inside of Nix builds
+if command -v pgrep > /dev/null; then
+  BUILD=60 PATH=$tmp/bin:$PATH bash ../run-npb.sh 3 "$tmp/report.md" --base a 2> "$tmp/err"
+  ! grep -q finished "$tmp/err" || exit 1
+  [[ $(grep -c "builds were stopped" "$tmp/report.md") == 1 ]]
+  [[ $(tail -n 1 "$tmp/report.md") == "result of --base a" ]]
+else
+  echo "skipped: no pgrep"
+fi
+
+echo "run-npb.sh: npb fails"
+if STATUS=1 BUILD=0 PATH=$tmp/bin:$PATH bash ../run-npb.sh 60 "$tmp/report.md" 2> /dev/null; then
+  echo "should have failed"
+  exit 1
+fi
+
 echo "all passed"
