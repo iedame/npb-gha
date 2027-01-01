@@ -23,8 +23,8 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 | Input | Default | |
 |---|---|---|
 | `pr` | | Pull request number |
-| `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | `true` | Systems to run on |
-| `darwin-sandbox` | `relaxed` | Nix sandbox mode on `aarch64-darwin`: `relaxed`, `true` or `false` |
+| `x86_64-linux`, `aarch64-linux` | `true` | Run on these systems |
+| `aarch64-darwin` | `yes_sandbox_relaxed` | Run on `aarch64-darwin` with this Nix sandbox mode: `yes_sandbox_false`, `yes_sandbox_relaxed` or `yes_sandbox_true`. `no` skips it |
 | `tests` | `true` | Also build `passthru.tests` of the affected packages |
 | `packages` | | Only build these packages, separated by spaces |
 | `allow-insecure` | `false` | Also build packages marked as insecure |
