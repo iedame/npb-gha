@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+export PR='#123456' PR_COMMIT=1111111111111111111111111111111111111111
+export REPO=someone/npb-gha REPO_COMMIT=2222222222222222222222222222222222222222
+
 echo "merge-reports.sh: three reports and a missing one"
 (cd merge && bash ../../merge-reports.sh LOGS x86_64-linux aarch64-linux aarch64-darwin riscv64-linux) > "$tmp/merged.md"
 diff merge/expected.md "$tmp/merged.md"

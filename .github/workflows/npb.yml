@@ -70,6 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       merge: ${{ steps.pr.outputs.merge }}
+      head: ${{ steps.pr.outputs.head }}
     steps:
       - name: check the inputs
         env:
@@ -105,7 +106,7 @@ jobs:
             true | merged) ;;
             *) echo "::error::The pull request cannot be merged (mergeable: $state)"; exit 1 ;;
           esac
-          echo "merge=$(jq -r .merge_commit_sha <<< "$json")" >> "$GITHUB_OUTPUT"
+          jq -r '"merge=\(.merge_commit_sha)", "head=\(.head.sha)"' <<< "$json" >> "$GITHUB_OUTPUT"
 
   npb:
     needs: [prepare]
@@ -241,6 +242,11 @@ jobs:
 
       - name: merge reports
         env:
+          PR: ${{ inputs.pr }}
+          # from prepare, because the pull request can change during the run
+          PR_COMMIT: ${{ needs.prepare.outputs.head }}
+          REPO: ${{ github.repository }}
+          REPO_COMMIT: ${{ github.workflow_sha }}
           LOGS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           SYSTEMS: >-
             ${{ inputs.x86_64-linux && 'x86_64-linux' || '' }}
