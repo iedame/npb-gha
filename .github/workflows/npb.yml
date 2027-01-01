@@ -32,6 +32,21 @@ on:
         description: "Only these packages (separated by spaces)"
         required: false
         type: string
+      allow-insecure:
+        description: "Allow insecure packages"
+        required: true
+        type: boolean
+        default: false
+      allow-broken:
+        description: "Allow broken packages"
+        required: true
+        type: boolean
+        default: false
+      allow-unsupported:
+        description: "Allow packages that do not support the system"
+        required: true
+        type: boolean
+        default: false
       time-limit:
         description: "Stop building after this many minutes and report the rest (at most 345)"
         required: true
@@ -159,6 +174,9 @@ jobs:
           MERGE: ${{ needs.prepare.outputs.merge }}
           SYSTEM: ${{ matrix.system }}
           TESTS: ${{ inputs.tests }}
+          ALLOW_INSECURE: ${{ inputs.allow-insecure }}
+          ALLOW_BROKEN: ${{ inputs.allow-broken }}
+          ALLOW_UNSUPPORTED: ${{ inputs.allow-unsupported }}
           PACKAGES: ${{ inputs.packages }}
           TIME_LIMIT: ${{ inputs.time-limit }}
           XDG_CACHE_HOME: /nix/work/cache
@@ -167,6 +185,9 @@ jobs:
           base=$(git -C /nix/work/nixpkgs rev-parse "$MERGE^1")
           args=(-C /nix/work/nixpkgs --base "$base" --head "$MERGE" --no-merge -s "$SYSTEM")
           [[ $TESTS == true ]] || args+=(--no-tests)
+          [[ $ALLOW_INSECURE != true ]] || args+=(--allow-insecure)
+          [[ $ALLOW_BROKEN != true ]] || args+=(--allow-broken)
+          [[ $ALLOW_UNSUPPORTED != true ]] || args+=(--allow-unsupported)
           read -ra packages <<< "$PACKAGES"
           for package in ${packages[@]+"${packages[@]}"}; do args+=(-p "$package"); done
           ./run-npb.sh $((TIME_LIMIT * 60)) "npb_$SYSTEM.md" "${args[@]}" 2>&1 | tee npb.log
