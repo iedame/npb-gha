@@ -24,6 +24,7 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 |---|---|---|
 | `pr` | | Pull request number |
 | `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | `true` | Systems to run on |
+| `darwin-sandbox` | `relaxed` | Nix sandbox mode on `aarch64-darwin`: `relaxed`, `true` or `false` |
 | `tests` | `true` | Also build `passthru.tests` of the affected packages |
 | `packages` | | Only build these packages, separated by spaces |
 | `allow-insecure` | `false` | Also build packages marked as insecure |

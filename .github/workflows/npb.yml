@@ -23,6 +23,15 @@ on:
         required: true
         type: boolean
         default: true
+      darwin-sandbox:
+        description: "Nix sandbox mode on aarch64-darwin"
+        required: true
+        type: choice
+        options:
+          - relaxed
+          - "true"
+          - "false"
+        default: relaxed
       tests:
         description: "Build tests of affected packages"
         required: true
@@ -153,7 +162,7 @@ jobs:
             extra-experimental-features = auto-allocate-uids cgroups flakes nix-command
             ${{ runner.os == 'Linux' && 'auto-allocate-uids = true' || '' }}
             ${{ runner.os == 'Linux' && 'extra-system-features = uid-range' || '' }}
-            sandbox = ${{ runner.os == 'macOS' && 'relaxed' || 'true' }}
+            sandbox = ${{ runner.os == 'Linux' && 'true' || inputs.darwin-sandbox }}
 
       # Nearly the whole disk belongs to /nix, so keep everything there. Fetch
       # only the merge commit and its parents: "npb --pr" would download most
