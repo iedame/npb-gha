@@ -33,7 +33,7 @@ on:
         required: false
         type: string
       time-limit:
-        description: "Stop building after this many minutes and report the rest (GitHub's limit is 360)"
+        description: "Stop building after this many minutes and report the rest (at most 345)"
         required: true
         type: string
         default: "315"
@@ -148,7 +148,11 @@ jobs:
           XDG_CACHE_HOME: /nix/work/cache
         run: |
           set -euo pipefail
-          [[ $TIME_LIMIT =~ ^[1-9][0-9]*$ ]] || { echo "::error::Not a number of minutes: $TIME_LIMIT"; exit 1; }
+          # GitHub stops the job after 360 minutes, so leave time for the setup and the report
+          if ! [[ $TIME_LIMIT =~ ^[1-9][0-9]{0,2}$ && $TIME_LIMIT -le 345 ]]; then
+            echo "::error::The time limit must be 1 to 345 minutes: $TIME_LIMIT"
+            exit 1
+          fi
           base=$(git -C /nix/work/nixpkgs rev-parse "$MERGE^1")
           args=(-C /nix/work/nixpkgs --base "$base" --head "$MERGE" --no-merge -s "$SYSTEM")
           [[ $TESTS == true ]] || args+=(--no-tests)
