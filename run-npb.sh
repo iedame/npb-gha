@@ -9,6 +9,9 @@ limit=$1
 report=$2
 shift 2
 
+# before the builds, so that an error here does not lose their report
+sandbox=$(nix config show sandbox)
+
 start=$SECONDS
 stopped=
 nix run .#npb -- "$@" > "$report" &
@@ -26,6 +29,10 @@ while kill -0 "$npb" 2> /dev/null; do
   sleep 2
 done
 wait "$npb"
+
+# only on macOS, because it is always true on Linux
+sed "/^### \`.*-darwin\`\$/s/\$/ (sandbox = $sandbox)/" "$report" > "$report.tmp"
+mv "$report.tmp" "$report"
 
 if [[ -n $stopped ]]; then
   note=":warning: The builds were stopped after $((limit / 60)) minutes. ❔ can also mean that a build did not finish."
