@@ -26,6 +26,9 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 | `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | `true` | Systems to run on |
 | `tests` | `true` | Also build `passthru.tests` of the affected packages |
 | `packages` | | Only build these packages, separated by spaces |
+| `allow-insecure` | `false` | Also build packages marked as insecure |
+| `allow-broken` | `false` | Also build packages marked as broken |
+| `allow-unsupported` | `false` | Also build packages that do not support the system |
 | `time-limit` | `315` | Stop building after this many minutes (at most 345) |
 | `post-result` | `true` | Post the report on the pull request, if `GH_TOKEN` is set |
 
