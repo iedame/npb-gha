@@ -33,6 +33,8 @@ gh workflow run npb.yml -R YOUR_USERNAME/npb-gha -f pr=123456
 | `time-limit` | `315` | Stop building after this many minutes (at most 345) |
 | `post-result` | `true` | Post the report on the pull request, if `GH_TOKEN` is set |
 
+Packages with an unfree license are always built.
+
 The report is on the page of the run and in its `report` artifact.
 
 The logs of failed builds are in the job's "logs of failed builds" step. The full logs can be downloaded from the page of the run as `logs_<system>`.
