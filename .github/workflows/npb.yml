@@ -102,6 +102,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           sudo mdutil -i off -a || echo "mdutil failed"
+          # not in the background: npb keeps its results here on macOS
+          sudo rm -rf /Users/runner/Library/Caches || echo "some caches are left"
           sudo rm -rf \
             /Applications/Xcode_* \
             /Library/Developer/CoreSimulator \
@@ -109,7 +111,6 @@ jobs:
             /Users/runner/.dotnet \
             /Users/runner/.rustup \
             /Users/runner/Library/Android \
-            /Users/runner/Library/Caches \
             /Users/runner/Library/Developer/CoreSimulator \
             /Users/runner/hostedtoolcache &
 
