@@ -45,10 +45,11 @@ echo "built     $a-fine-3.0.drv" > "$tmp/npb.log"
 cat > "$tmp/bin/nix" <<'NIX'
 #!/bin/sh
 case $1 in
+  config) echo relaxed ;;
   run)
     shift 3
     "$0" build --stdin && echo finished >&2
-    printf '## heading\n\n### `x86_64-linux`\n\nresult of %s\n' "$*"
+    printf '## heading\n\n### `%s`\n\nresult of %s\n' "${SYSTEM:-x86_64-linux}" "$*"
     exit "${STATUS:-0}"
     ;;
   build)
@@ -65,13 +66,19 @@ BUILD=1 PATH=$tmp/bin:$PATH bash ../run-npb.sh 60 "$tmp/report.md" --base a --he
 [[ $(< "$tmp/err") == finished ]]
 [[ $(tail -n 1 "$tmp/report.md") == "result of --base a --head b" ]]
 ! grep -q stopped "$tmp/report.md" || exit 1
+grep -qxF "### \`x86_64-linux\`" "$tmp/report.md"
+
+echo "run-npb.sh: sandbox mode on darwin"
+SYSTEM=aarch64-darwin BUILD=0 PATH=$tmp/bin:$PATH bash ../run-npb.sh 60 "$tmp/report.md" 2> /dev/null
+grep -qxF "### \`aarch64-darwin\` (sandbox = relaxed)" "$tmp/report.md"
 
 echo "run-npb.sh: stopped"
 # macOS has pgrep, but not inside of Nix builds
 if command -v pgrep > /dev/null; then
-  BUILD=60 PATH=$tmp/bin:$PATH bash ../run-npb.sh 3 "$tmp/report.md" --base a 2> "$tmp/err"
+  SYSTEM=aarch64-darwin BUILD=60 PATH=$tmp/bin:$PATH bash ../run-npb.sh 3 "$tmp/report.md" --base a 2> "$tmp/err"
   ! grep -q finished "$tmp/err" || exit 1
   [[ $(grep -c "builds were stopped" "$tmp/report.md") == 1 ]]
+  grep -qxF "### \`aarch64-darwin\` (sandbox = relaxed)" "$tmp/report.md"
   [[ $(tail -n 1 "$tmp/report.md") == "result of --base a" ]]
 else
   echo "skipped: no pgrep"

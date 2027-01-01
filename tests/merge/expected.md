@@ -32,7 +32,7 @@ Logs: LOGS
 - `gomplate`
 </details>
 
-### `aarch64-darwin`
+### `aarch64-darwin` (sandbox = relaxed)
 
 <details><summary>✅ → ❌ · 1 package</summary>
 

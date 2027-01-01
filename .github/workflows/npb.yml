@@ -21,8 +21,13 @@ on:
       aarch64-darwin:
         description: "Run on aarch64-darwin"
         required: true
-        type: boolean
-        default: true
+        type: choice
+        options:
+          - "no"
+          - yes_sandbox_false
+          - yes_sandbox_relaxed
+          - yes_sandbox_true
+        default: yes_sandbox_relaxed
       tests:
         description: "Build tests of affected packages"
         required: true
@@ -69,7 +74,7 @@ jobs:
       - name: check the inputs
         env:
           TIME_LIMIT: ${{ inputs.time-limit }}
-          ANY_SYSTEM: ${{ inputs.x86_64-linux || inputs.aarch64-linux || inputs.aarch64-darwin }}
+          ANY_SYSTEM: ${{ inputs.x86_64-linux || inputs.aarch64-linux || inputs.aarch64-darwin != 'no' }}
         run: |
           # GitHub stops the job after 360 minutes, so leave time for the setup and the report
           if ! [[ $TIME_LIMIT =~ ^[1-9][0-9]{0,2}$ && $TIME_LIMIT -le 345 ]]; then
@@ -111,7 +116,7 @@ jobs:
         exclude:
           - system: ${{ !inputs.x86_64-linux && 'x86_64-linux' || '' }}
           - system: ${{ !inputs.aarch64-linux && 'aarch64-linux' || '' }}
-          - system: ${{ !inputs.aarch64-darwin && 'aarch64-darwin' || '' }}
+          - system: ${{ inputs.aarch64-darwin == 'no' && 'aarch64-darwin' || '' }}
     runs-on: >-
       ${{ (matrix.system == 'x86_64-linux' && 'ubuntu-latest')
       || (matrix.system == 'aarch64-linux' && 'ubuntu-24.04-arm')
@@ -153,7 +158,9 @@ jobs:
             extra-experimental-features = auto-allocate-uids cgroups flakes nix-command
             ${{ runner.os == 'Linux' && 'auto-allocate-uids = true' || '' }}
             ${{ runner.os == 'Linux' && 'extra-system-features = uid-range' || '' }}
-            sandbox = ${{ runner.os == 'macOS' && 'relaxed' || 'true' }}
+            sandbox = ${{ (runner.os == 'macOS' && inputs.aarch64-darwin == 'yes_sandbox_false' && 'false')
+              || (runner.os == 'macOS' && inputs.aarch64-darwin == 'yes_sandbox_relaxed' && 'relaxed')
+              || 'true' }}
 
       # Nearly the whole disk belongs to /nix, so keep everything there. Fetch
       # only the merge commit and its parents: "npb --pr" would download most
@@ -238,7 +245,7 @@ jobs:
           SYSTEMS: >-
             ${{ inputs.x86_64-linux && 'x86_64-linux' || '' }}
             ${{ inputs.aarch64-linux && 'aarch64-linux' || '' }}
-            ${{ inputs.aarch64-darwin && 'aarch64-darwin' || '' }}
+            ${{ inputs.aarch64-darwin != 'no' && 'aarch64-darwin' || '' }}
         run: |
           set -euo pipefail
           read -ra systems <<< "$SYSTEMS"

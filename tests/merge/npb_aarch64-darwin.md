@@ -14,7 +14,7 @@ npb --no-merge -s aarch64-darwin --base fd0e8a74fb582cbd0eb49a9d71ecaf30e8ba13b5
 - ➖ = doesn't exist
 </details>
 
-### `aarch64-darwin`
+### `aarch64-darwin` (sandbox = relaxed)
 
 <details><summary>✅ → ❌ · 1 package</summary>
 
