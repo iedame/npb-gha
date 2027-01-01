@@ -35,7 +35,7 @@ The logs of failed builds are in the job's "logs of failed builds" step. The ful
 
 GitHub stops a job after 6 hours, and then there would be no report at all. So the workflow stops the builds before that, after `time-limit` minutes. The report then has a note, and packages that were not finished are shown as ❔.
 
-If a job fails, for example because of a download error, it is retried once. If it fails again, the report lists that system as not finished.
+If a job fails, for example because of a download error, it is retried once. If it fails again, the report lists that system as not finished. Without `auto-retry` there is no report after a failed job until you use "Re-run failed jobs" on the page of the run.
 
 ## Posting the report
 
